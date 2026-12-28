@@ -1,0 +1,26 @@
+target/
+!.mvn/wrapper/maven-wrapper.jar
+.mvn/wrapper/maven-wrapper.properties.bak
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+
+# 日志与临时文件
+logs/
+*.log
+*.tmp
+
+# 前端
+node_modules/
+dist/
+dist-ssr/
+unpackage/
+.hbuilderx/
+
+# 系统
+.DS_Store
+Thumbs.db

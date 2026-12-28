@@ -1,0 +1,2 @@
+com.smartcommunity.common.security.JwtAutoConfiguration
+com.smartcommunity.common.web.WebCommonAutoConfiguration

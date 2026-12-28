@@ -1,0 +1,130 @@
+server:
+  port: 8080
+  shutdown: graceful
+
+spring:
+  application:
+    name: sc-gateway
+  main:
+    web-application-type: reactive
+  config:
+    import:
+      - optional:nacos:${spring.application.name}.yaml
+  cloud:
+    nacos:
+      server-addr: ${NACOS_ADDR:127.0.0.1:8848}
+      discovery:
+        namespace: ${NACOS_NAMESPACE:public}
+        group: ${NACOS_GROUP:DEFAULT_GROUP}
+      config:
+        namespace: ${NACOS_NAMESPACE:public}
+        group: ${NACOS_GROUP:DEFAULT_GROUP}
+        file-extension: yaml
+    sentinel:
+      transport:
+        dashboard: ${SENTINEL_DASHBOARD:127.0.0.1:8858}
+      eager: true
+    gateway:
+      discovery:
+        locator:
+          enabled: false
+      httpclient:
+        connect-timeout: 3000
+        response-timeout: 10s
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowedOriginPatterns: "*"
+            allowed-methods: "*"
+            allowed-headers: "*"
+            exposed-headers:
+              - X-Trace-Id
+            allow-credentials: true
+            max-age: 3600
+      routes:
+        # ---------- 认证与用户服务 ----------
+        - id: sc-auth-user-house-bind
+          uri: lb://sc-auth-user
+          predicates:
+            - Path=/api/v1/houses/bind
+        - id: sc-auth-user
+          uri: lb://sc-auth-user
+          predicates:
+            - Path=/api/v1/auth/**,/api/v1/users/**,/api/v1/roles/**,/api/v1/permissions/**,/api/v1/operation-logs/**
+
+        # ---------- 物业服务 ----------
+        - id: sc-property
+          uri: lb://sc-property
+          predicates:
+            - Path=/api/v1/bills/**,/api/v1/payments/**,/api/v1/work-orders/**,/api/v1/announcements/**,/api/v1/complaints/**,/api/v1/houses/**,/api/v1/parking-spaces/**
+
+        # ---------- 社区互动服务 ----------
+        - id: sc-community
+          uri: lb://sc-community
+          predicates:
+            - Path=/api/v1/posts/**,/api/v1/comments/**,/api/v1/likes/**,/api/v1/merchants/**,/api/v1/audits/**
+
+        # ---------- 消息通知服务 ----------
+        - id: sc-message
+          uri: lb://sc-message
+          predicates:
+            - Path=/api/v1/messages/**,/ws/**
+          filters:
+            - StripPrefix=0
+
+        # ---------- 安防服务 ----------
+        - id: sc-security
+          uri: lb://sc-security
+          predicates:
+            - Path=/api/v1/alarms/**,/api/v1/alarm-plans/**
+
+        # ---------- 统计服务 ----------
+        - id: sc-statistics
+          uri: lb://sc-statistics
+          predicates:
+            - Path=/api/v1/stats/**
+
+  data:
+    redis:
+      host: ${REDIS_HOST:127.0.0.1}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      database: 0
+      timeout: 3s
+
+sc:
+  jwt:
+    secret: ${JWT_SECRET:smart-community-jwt-secret-change-me-in-production-2027}
+    access-token-ttl: 2h
+    refresh-token-ttl: 7d
+    issuer: smart-community
+  gateway:
+    security:
+      whitelist:
+        - /api/v1/auth/login
+        - /api/v1/auth/wx-login
+        - /api/v1/auth/refresh
+        - /api/v1/auth/password-reset
+        - /actuator/**
+        - /ws/**
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus,gateway
+  endpoint:
+    health:
+      show-details: always
+
+logging:
+  level:
+    com.smartcommunity: debug
+    org.springframework.cloud.gateway: info
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level [%X{traceId}] %logger{36} - %msg%n"
+
+info:
+  app:
+    name: sc-gateway
+    description: API 网关
